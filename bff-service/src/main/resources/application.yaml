@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: bff-service
+grpc:
+  client:
+    product-service:
+      address: ${PRODUCT_SERVICE}
+      enable-keep-alive: true
+      keep-alive-without-calls: true
+      negotiation-type: plaintext # 生產環境若有加密請改為 TLS，本地測試用 plaintext
+    comment-service:
+      address: ${COMMENT_SERVICE}
+      enable-keep-alive: true
+      keep-alive-without-calls: true
+      negotiation-type: plaintext # 生產環境若有加密請改為 TLS，本地測試用 plaintext
+resilience4j:
+  circuitbreaker:
+    instances:
+      productService:
+        # 滑動視窗類型：基於次數（COUNT_BASED）或時間（TIME_BASED）
+        slidingWindowType: COUNT_BASED
+        # 滑動視窗大小：記錄最近 10 次呼叫
+        slidingWindowSize: 10
+        # 失敗率門檻：失敗率達到 50% 時開啟熔斷
+        failureRateThreshold: 50
+        # 慢呼叫率門檻：慢呼叫達到 75% 時開啟熔斷
+        slowCallRateThreshold: 75
+        # 慢呼叫定義：超過 2 秒算慢呼叫
+        slowCallDurationThreshold: 2000s
+        # 熔斷器開啟後，等待 10 秒再進入半開（Half-Open）狀態
+        waitDurationInOpenState: 10000ms
+        # 半開狀態下允許嘗試的呼叫次數
+        permittedNumberOfCallsInHalfOpenState: 3
+        # 允許將哪些異常視為「失敗」（gRPC 的異常通常是 StatusRuntimeException）
+        recordExceptions:
+          - io.grpc.StatusRuntimeException
+logging:
+  level:
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG

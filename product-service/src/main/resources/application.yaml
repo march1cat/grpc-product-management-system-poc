@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: product-service
+  data:
+    mongodb:
+      uri: mongodb://192.168.0.186:27017/product_management_db?replicaSet=rs0&authSource=admin
+grpc:
+  server:
+    port: 9090
+    reflection-service-supported: true
+    include-default-services: true
+
+logging:
+  level:
+    org.springframework.data.mongodb.core.MongoTemplate: DEBUG

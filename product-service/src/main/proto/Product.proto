@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+option java_package = "ind.poc.demo.grpc.product"; // 產生的 Java 類別會放在這個套件下
+option java_outer_classname = "ProductProto";
+
+package product;
+
+// 定義 gRPC 服務
+service ProductService {
+  rpc createProduct (CreateProductRequest) returns (OperationResponse);
+  rpc updateIntro (UpdateIntroRequest) returns (OperationResponse);
+  rpc listProducts (ListProductsRequest) returns (ListProductsResponse);
+  rpc getProduct(GetProductRequest) returns (ProductInfo);
+}
+
+// 定義請求訊息
+message CreateProductRequest {
+  string name = 1;
+  string introduction = 2;
+}
+
+message UpdateIntroRequest {
+  string id = 1;
+  string newIntro = 2;
+}
+
+message GetProductRequest {
+  string id = 1;
+}
+
+// 定義回應訊息
+message OperationResponse {
+  int32 isSuccess = 1;
+  string message = 2;
+}
+
+message ProductInfo {
+  string id = 1;
+  string name = 2;
+  string introduction = 3;
+}
+
+message ListProductsRequest {}
+
+message ListProductsResponse {
+  repeated ProductInfo products = 1;
+}

@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prd-mgm-bff-service
+  labels:
+    app: prd-mgm-bff-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prd-mgm-bff-service
+  template:
+    metadata:
+      labels:
+        app: prd-mgm-bff-service
+    spec:
+      containers:
+        - name: bff-service
+          image: prd-mgm-bff:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080 # 容器內部的 Port
+          env:
+            - name: PRODUCT_SERVICE
+              value: "static://prd-mgm-product-service:9090"
+            - name: COMMENT_SERVICE
+              value: "static://prd-mgm-comment-service:9091"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prd-mgm-bff-service # 其它 Pod 可以透過 http://service-a-svc:8080 聯絡到此服務
+spec:
+  type: ClusterIP # 叢集內部溝通使用
+  ports:
+    - port: 8080      # Service 對外公開的 Port
+      targetPort: 8080 # 對應到容器的 Port
+  selector:
+    app: prd-mgm-bff-service
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prd-mgm-product-service
+  labels:
+    app: prd-mgm-product-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prd-mgm-product-service
+  template:
+    metadata:
+      labels:
+        app: prd-mgm-product-service
+    spec:
+      containers:
+        - name: product-service
+          image: prd-mgm-product:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9090
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prd-mgm-product-service # 其它 Pod 可以透過 http://service-b-svc:5000 聯絡到此服務
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9090
+      targetPort: 9090
+  selector:
+    app: prd-mgm-product-service
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prd-mgm-comment-service
+  labels:
+    app: prd-mgm-comment-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prd-mgm-comment-service
+  template:
+    metadata:
+      labels:
+        app: prd-mgm-comment-service
+    spec:
+      containers:
+        - name: comment-service
+          image: prd-mgm-comment:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 9091
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prd-mgm-comment-service
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9091
+      targetPort: 9091
+  selector:
+    app: prd-mgm-comment-service

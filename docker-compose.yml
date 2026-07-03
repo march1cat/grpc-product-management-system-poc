@@ -1,0 +1,71 @@
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: mongodb_server
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    # 注意：我們不使用環境變數 MONGO_INITDB_ROOT...
+    # 而是改用 --bind_ip_all，並且先不啟用強制認證，讓它能順利啟動
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+
+  mongodb-setup:
+    image: mongo:latest
+    container_name: mongodb_setup
+    depends_on:
+      - mongodb
+    # 這裡做兩件事：
+    # 1. 初始化 Replica Set (使用遠端 IP 192.168.0.186)
+    # 2. 自動建立 admin 管理員帳號密碼
+    entrypoint: >
+      bash -c "
+      sleep 5 &&
+      mongosh --host mongodb --port 27017 --eval '
+        try {
+          rs.initiate({_id: \"rs0\", members: [{_id: 0, host: \"192.168.0.186:27017\"}]});
+          print(\"Replica set initiated successfully\");
+        } catch(e) {
+          print(\"Replica set already initialized\");
+        }
+      ' &&
+      mongosh --host mongodb --port 27017 --eval '
+        try {
+          db.getSiblingDB(\"admin\").createUser({
+            user: \"admin\",
+            pwd: \"admin\",
+            roles: [{ role: \"root\", db: \"admin\" }]
+          });
+          print(\"Admin user created successfully\");
+        } catch(e) {
+          print(\"Admin user might already exist\");
+        }
+      '
+      "
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+    command: redis-server --requirepass 123456 --appendonly yes
+    volumes:
+      - redis_data:/data
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    container_name: redis_insight
+    restart: always
+    ports:
+      - "5540:5540"
+    volumes:
+      - ./redisinsight:/db
+    depends_on:
+      - redis
+
+volumes:
+  redis_data:
+  mongo_data:
+    driver: local
